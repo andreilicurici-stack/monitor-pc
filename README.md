@@ -14,8 +14,10 @@ temperaturile, frecvențele, consumul și viteza ventilatoarelor.
 | --- | --- |
 | Windows 10 sau 11, 64 de biți | [PcMonitor.exe](https://github.com/andreilicurici-stack/monitor-pc/raw/download/PcMonitor.exe) |
 | Linux, 64 de biți (x86-64) | [MonitorPC-linux-x64.tar.gz](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-linux-x64.tar.gz) |
-| Mac cu procesor Apple (M1 sau mai nou), macOS 14+ | în curând |
-| Mac cu procesor Intel, macOS 14+ | în curând |
+| Mac cu procesor Apple (M1 sau mai nou), macOS 14+ | [MonitorPC-macos-arm64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-arm64.zip) |
+| Mac cu procesor Intel, macOS 14+ | [MonitorPC-macos-x64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-x64.zip) |
+
+Varianta pentru macOS este una de probă: nu a fost încă rulată pe un Mac real.
 
 Programul nu este semnat digital cu un certificat plătit, deci Windows și macOS afișează un avertisment la prima pornire.
 
