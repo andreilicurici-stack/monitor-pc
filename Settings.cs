@@ -1,0 +1,62 @@
+using System.IO;
+using System.Text.Json;
+
+namespace PcMonitor;
+
+/// <summary>The user's preferences, kept in %APPDATA%\PcMonitor\setari.json.</summary>
+public sealed class Settings
+{
+    public bool Fahrenheit { get; set; }
+    /// <summary>"auto" follows Windows; otherwise "light" or "dark".</summary>
+    public string Theme { get; set; } = "auto";
+    public int IntervalSeconds { get; set; } = 1;
+    /// <summary>Temperature from which processor and graphics card are flagged as hot. Always in °C.</summary>
+    public int WarmCelsius { get; set; } = 80;
+    public bool AnimateFans { get; set; } = true;
+    public HashSet<string> HiddenCards { get; set; } = [];
+
+    public HashSet<string> WidgetItems { get; set; } =
+        ["cpu.load", "cpu.temp", "gpu.load", "gpu.temp", "ram.load", "ram.used", "fan.cpu", "gpu.fan", "net.down", "net.up"];
+    public bool WidgetLarge { get; set; }
+    public bool WidgetOnTop { get; set; } = true;
+    public int WidgetOpacity { get; set; } = 100;
+    public bool MinimizeToWidget { get; set; }
+    public bool StartAsWidget { get; set; }
+    public double? WidgetLeft { get; set; }
+    public double? WidgetTop { get; set; }
+
+    public static Settings Current { get; private set; } = new();
+    /// <summary>False for test images: defaults are used and nothing is written.</summary>
+    public static bool Persistent { get; set; } = true;
+    public static event Action? Changed;
+
+    private static string FilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcMonitor", "setari.json");
+
+    public static void Load()
+    {
+        if (!Persistent || !File.Exists(FilePath)) return;
+        try
+        {
+            var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+            s.IntervalSeconds = Math.Clamp(s.IntervalSeconds, 1, 60);
+            s.WidgetOpacity = Math.Clamp(s.WidgetOpacity, 30, 100);
+            s.HiddenCards ??= [];
+            s.WidgetItems ??= [];
+            Current = s;
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { App.Log(e); }
+    }
+
+    public static void Save(bool notify = true)
+    {
+        if (notify) Changed?.Invoke();
+        if (!Persistent) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log(e); }
+    }
+}
