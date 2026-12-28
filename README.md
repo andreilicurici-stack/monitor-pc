@@ -8,6 +8,11 @@ temperaturile, frecvențele, consumul și viteza ventilatoarelor.
 - Listă cu toți senzorii, cu minim și maxim
 - °C sau °F, avertizare la temperatură, temă și culoare de accent preluate din Windows
 
+## Descărcare
+
+[Descarcă PcMonitor.exe](https://github.com/andreilicurici-stack/monitor-pc/raw/download/PcMonitor.exe) (Windows 10 sau 11, 64 de biți).
+Nu este nevoie de instalare. Programul nu este semnat digital, deci Windows poate afișa un avertisment la prima pornire.
+
 ## Folosire
 
 Pornește `PcMonitor.exe` și acceptă drepturile de administrator. Fără ele, unele temperaturi și ventilatoare
