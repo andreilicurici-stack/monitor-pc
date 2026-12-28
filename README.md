@@ -12,7 +12,8 @@ temperaturile, frecvențele, consumul și viteza ventilatoarelor.
 
 | Sistem | Fișier |
 | --- | --- |
-| Windows 10 sau 11, 64 de biți | [PcMonitor.exe](https://github.com/andreilicurici-stack/monitor-pc/raw/download/PcMonitor.exe) |
+| **Windows 10 sau 11, cu instalare și driver inclus** | [MonitorPC-instalare.exe](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-instalare.exe) |
+| Windows 10 sau 11, fără instalare | [PcMonitor.exe](https://github.com/andreilicurici-stack/monitor-pc/raw/download/PcMonitor.exe) |
 | Linux, 64 de biți (x86-64) | [MonitorPC-linux-x64.tar.gz](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-linux-x64.tar.gz) |
 | Mac cu procesor Apple (M1 sau mai nou), macOS 14+ | [MonitorPC-macos-arm64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-arm64.zip) |
 | Mac cu procesor Intel, macOS 14+ | [MonitorPC-macos-x64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-x64.zip) |
@@ -24,8 +25,10 @@ Programul nu este semnat digital cu un certificat plătit, deci Windows și macO
 
 ## Folosire
 
-**Windows.** Pornește `PcMonitor.exe` și acceptă drepturile de administrator. Fără ele, unele temperaturi și ventilatoare
-nu pot fi citite. Pentru procesor și placa de bază este nevoie și de driverul [PawnIO](https://pawnio.eu/).
+**Windows.** Instalatorul pune programul, scurtăturile și driverul [PawnIO](https://pawnio.eu/), necesar pentru temperatura
+procesorului și ventilatoarele plăcii de bază. Dacă driverul există deja, rămâne neschimbat. La dezinstalare driverul rămâne,
+pentru că îl pot folosi și alte programe. Cu `PcMonitor.exe`, fără instalare, driverul se instalează separat.
+Programul cere drepturi de administrator, fără de care unele temperaturi și ventilatoare nu pot fi citite.
 
 **Linux.** Dezarhivează și pornește `monitor-pc`, sau rulează o dată `./instaleaza.sh` ca să apară în meniul de aplicații.
 Nu cere drepturi de administrator. Ventilatoarele plăcii de bază apar doar dacă sistemul are încărcat driverul lor
@@ -49,6 +52,7 @@ Cu .NET SDK 10:
 
 ```sh
 sh windows/publish.sh "$PWD/out"   # Windows
+sh windows/installer/build.sh ...   # instalatorul pentru Windows; cere NSIS, vezi începutul fișierului
 sh desktop/publish.sh "$PWD/out"   # Linux și macOS; cere și rcodesign și zip
 ```
 
@@ -69,3 +73,4 @@ Codul din `shared` este comun. `windows` folosește WPF, iar `desktop` foloseșt
 
 Pe Windows, senzorii sunt citiți cu [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (licență MPL-2.0).
 Pe Linux și macOS, ferestrele sunt desenate cu [Avalonia](https://github.com/AvaloniaUI/Avalonia) (licență MIT).
+Instalatorul pentru Windows include, nemodificat, driverul [PawnIO](https://github.com/namazso/PawnIO) 2.2.0 (licență GPL-2.0 sau mai nouă, [codul sursă](https://github.com/andreilicurici-stack/monitor-pc/raw/download/PawnIO-2.2.0-sursa.tar.gz)).
