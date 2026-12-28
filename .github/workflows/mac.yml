@@ -1,0 +1,28 @@
+name: Test macOS
+on: { push: { branches: [verificare-mac] } }
+permissions: { contents: write }
+jobs:
+  mac:
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, arch: arm64 }, { os: macos-15-intel, arch: x64 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env: { AVALONIA_TELEMETRY_OPTOUT: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          mkdir -p /tmp/r; exec > >(tee /tmp/r/log.txt) 2>&1; set +e
+          sw_vers; sysctl hw.model machdep.cpu.brand_string
+          dotnet build desktop -c Release -o /tmp/b | tail -5
+          /tmp/b/monitor-pc --report /tmp/r/raport.txt; echo "report $?"
+          /tmp/b/monitor-pc --images /tmp/r/img & p=$!
+          sleep 15; screencapture -x /tmp/r/ecran.png; ps -o %cpu,rss,command -p $p
+          for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done
+          kill -0 $p 2>/dev/null && { echo "nu s-a inchis"; sample $p 1 | head -60; kill -9 $p; }; wait $p; echo "images $?"
+          cp ~/Library/Application\ Support/PcMonitor/erori.log /tmp/r/; ls -la /tmp/r
+          vm_stat | head -30; ls ~/Library/Logs/DiagnosticReports | head; true
+      - if: always()
+        run: |
+          cd /tmp/r && git init -q && git config user.name test && git config user.email test@users.noreply.github.com && git add -A && git commit -qm "Rezultat ${{ matrix.arch }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/rezultat-mac-${{ matrix.arch }}
