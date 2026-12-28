@@ -1,5 +1,3 @@
-using LibreHardwareMonitor.Hardware;
-
 namespace PcMonitor;
 
 /// <summary>One sensor value at one moment, detached from the hardware library.</summary>
@@ -7,7 +5,7 @@ public sealed record Reading(string Id, string Name, SensorType Type, float? Val
 
 public sealed record Device(string Id, string Name, HardwareType Type, IReadOnlyList<Reading> Readings)
 {
-    public bool IsGpu => Type is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel;
+    public bool IsGpu => Type is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel or HardwareType.GpuApple;
 
     /// <summary>Graphics built into the processor, as far as the name tells.</summary>
     public bool IsIntegratedGpu => IsGpu && Name.Contains("Graphics") && !Name.Contains("Arc");
@@ -37,53 +35,6 @@ public sealed record Device(string Id, string Name, HardwareType Type, IReadOnly
 public interface ISensorSource : IDisposable
 {
     IReadOnlyList<Device> Read();
-}
-
-public sealed class HardwareSource : ISensorSource
-{
-    private readonly Computer _computer = new()
-    {
-        IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true, IsMotherboardEnabled = true,
-        IsStorageEnabled = true, IsNetworkEnabled = true, IsControllerEnabled = true, IsPsuEnabled = true,
-        IsBatteryEnabled = true,
-    };
-
-    public HardwareSource() => _computer.Open();
-
-    public IReadOnlyList<Device> Read()
-    {
-        var devices = new List<Device>();
-        // Windows lists a copy of each adapter per network filter, named "<adapter>-<filter>-0000".
-        var adapters = _computer.Hardware.Where(h => h.HardwareType == HardwareType.Network).Select(h => h.Name).ToList();
-        foreach (var hw in _computer.Hardware)
-            if (hw.HardwareType != HardwareType.Network || !adapters.Any(a => hw.Name.StartsWith(a + "-", StringComparison.Ordinal)))
-                Collect(hw, devices);
-        return devices;
-    }
-
-    private static void Collect(IHardware hw, List<Device> into)
-    {
-        // One misbehaving device must not stop the others from being read.
-        try { hw.Update(); } catch (Exception) { }
-        var readings = hw.Sensors
-            .OrderBy(s => s.SensorType).ThenBy(s => s.Index)
-            .Select(s => new Reading(s.Identifier.ToString(), s.Name, s.SensorType,
-                Clean(hw, s, s.Value), Clean(hw, s, s.Min), Clean(hw, s, s.Max)))
-            .ToList();
-        into.Add(new Device(hw.Identifier.ToString(), hw.Name.Trim(), hw.HardwareType, readings));
-        foreach (var sub in hw.SubHardware) Collect(sub, into);
-    }
-
-    /// <summary>Without driver access the library reports 0 °C, 0 MHz or 0 W for the processor, or NaN: all mean "unknown".</summary>
-    private static float? Clean(IHardware hw, ISensor s, float? v)
-    {
-        if (v is not { } x || !float.IsFinite(x)) return null;
-        bool zeroIsUnknown = s.SensorType == SensorType.Temperature
-            || (hw.HardwareType == HardwareType.Cpu && s.SensorType is (SensorType.Clock or SensorType.Power));
-        return (zeroIsUnknown && x <= 0) || (s.SensorType == SensorType.Factor && x < 0) ? null : x;
-    }
-
-    public void Dispose() => _computer.Close();
 }
 
 /// <summary>Invented values, used only with --demo to look at the window without real hardware.</summary>

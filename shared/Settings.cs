@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace PcMonitor;
 
-/// <summary>The user's preferences, kept in %APPDATA%\PcMonitor\setari.json.</summary>
+/// <summary>The user's preferences, kept in PcMonitor/setari.json in the user's application data folder.</summary>
 public sealed class Settings
 {
     public bool Fahrenheit { get; set; }
@@ -30,8 +30,9 @@ public sealed class Settings
     public static bool Persistent { get; set; } = true;
     public static event Action? Changed;
 
-    private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcMonitor", "setari.json");
+    /// <summary>Asks for the folder to be made, because without that option .NET answers "" on a system where it is missing.</summary>
+    public static string SystemFolder => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
+    private static string FilePath => Path.Combine(SystemFolder, "PcMonitor", "setari.json");
 
     public static void Load()
     {
@@ -45,7 +46,7 @@ public sealed class Settings
             s.WidgetItems ??= [];
             Current = s;
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { App.Log(e); }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Log.Write(e); }
     }
 
     public static void Save(bool notify = true)
@@ -57,6 +58,6 @@ public sealed class Settings
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log(e); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write(e); }
     }
 }

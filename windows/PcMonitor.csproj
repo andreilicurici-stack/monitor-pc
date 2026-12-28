@@ -8,13 +8,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PcMonitor</RootNamespace>
     <AssemblyName>PcMonitor</AssemblyName>
-    <Version>0.4.1</Version>
+    <Version>0.5.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Icons\*.svg" LogicalName="%(Filename)%(Extension)" />
+    <!-- shared/ui is written against the names WPF and Avalonia have in common. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Windows" />
+    <Using Include="System.Windows.Controls" />
+    <Using Include="System.Windows.Media" />
+    <Compile Include="..\shared\ui\*.cs" LinkBase="Shared\Ui" />
+    <Compile Include="..\shared\*.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="..\shared\Icons\*.svg" LogicalName="%(Filename)%(Extension)" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
 </Project>

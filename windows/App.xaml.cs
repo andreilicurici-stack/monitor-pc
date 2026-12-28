@@ -23,14 +23,14 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += (_, ex) => Log(ex.Exception);
+        DispatcherUnhandledException += (_, ex) => Log.Write(ex.Exception);
 
         int report = Array.IndexOf(e.Args, "--report");
         if (report >= 0 && report + 1 < e.Args.Length)
         {
             int code = 0;
             try { WriteReport(e.Args[report + 1]); }
-            catch (Exception ex) { Log(ex); code = 1; }
+            catch (Exception ex) { Log.Write(ex); code = 1; }
             Shutdown(code);
             return;
         }
@@ -117,16 +117,5 @@ public partial class App : Application
             foreach (var r in d.Readings) text.AppendLine($"  {r.Type,-12} {r.Name,-36} {Format.Value(r.Type, r.Value)}");
         }
         File.WriteAllText(path, text.ToString(), Encoding.UTF8);
-    }
-
-    public static void Log(Exception e)
-    {
-        try
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PcMonitor");
-            Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir, "erori.log"), $"{DateTime.Now:s} {e}\n");
-        }
-        catch (IOException) { }
     }
 }

@@ -1,0 +1,72 @@
+<Application x:Class="PcMonitor.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="Monitor PC">
+  <Application.Styles>
+    <FluentTheme/>
+    <Style Selector="RadioButton.nav">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="b" Padding="14,7" CornerRadius="6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover, ^:checked"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
+      <Style Selector="^:checked /template/ Border#b"><Setter Property="Background" Value="{DynamicResource Raised}"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#b"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="4,0,0,0"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="b" Padding="5,0" CornerRadius="6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#b"><Setter Property="Background" Value="{DynamicResource Raised}"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#b"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
+    </Style>
+    <Style Selector="ProgressBar.thin">
+      <Setter Property="MinHeight" Value="4"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Height" Value="4"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Background" Value="{DynamicResource Border}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <DockPanel Background="Transparent">
+            <Border Name="b" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource Muted}" Background="Transparent">
+              <Path Name="c" Data="M 3.5 8 L 6.8 11.3 L 12.5 4.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" IsVisible="False"/>
+            </Border>
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+          </DockPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:focus-visible /template/ Border#b"><Setter Property="BorderBrush" Value="{DynamicResource Text}"/></Style>
+      <Style Selector="^:checked /template/ Border#b">
+        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      </Style>
+      <Style Selector="^:checked /template/ Path#c"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.55"/></Style>
+    </Style>
+    <Style Selector="ListBox.table ListBoxItem">
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Raised}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+  </Application.Styles>
+</Application>

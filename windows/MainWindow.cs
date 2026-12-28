@@ -7,7 +7,6 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.PawnIo;
 
 namespace PcMonitor;
@@ -16,8 +15,8 @@ namespace PcMonitor;
 public sealed class SensorRow(Device device, Reading first) : INotifyPropertyChanged
 {
     public string Device { get; } = device.Name;
-    public ImageSource DeviceIcon { get; } = Icons.Get(Icons.For(device.Type, device.Name));
-    public ImageSource Icon { get; } = Icons.Get(Icons.For(first.Type, first.Name));
+    public ImageSource DeviceIcon { get; } = Icons.Get(IconNames.For(device.Type, device.Name));
+    public ImageSource Icon { get; } = Icons.Get(IconNames.For(first.Type, first.Name));
     public string Name { get; } = first.Name;
     public string Kind { get; } = Format.TypeName(first.Type);
     public string Value { get; private set; } = "";
@@ -223,7 +222,7 @@ public sealed class MainWindow : Window
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            App.Log(e);
+            Log.Write(e);
             _status.Text = "Citirea senzorilor s-a oprit.";
             ShowNotice("Eroare: " + e.Message, null, null);
         }
@@ -321,7 +320,7 @@ public sealed class MainWindow : Window
     private void CheckAccess(IReadOnlyList<Device> devices)
     {
         bool cpuTempMissing = devices.Any(d => d.Type == HardwareType.Cpu) &&
-            devices.Where(d => d.Type == HardwareType.Cpu).All(d => CpuCard.Temperature(d) is null);
+            devices.Where(d => d.Type == HardwareType.Cpu).All(d => Metrics.CpuTemperature(d) is null);
         if (!Environment.IsPrivilegedProcess)
             ShowNotice("Fără drepturi de administrator, unele temperaturi și ventilatoare nu pot fi citite.",
                 "Repornește ca administrator", () => { if (App.RestartElevated()) Close(); });

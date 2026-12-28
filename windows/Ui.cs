@@ -31,6 +31,34 @@ public static class Ui
         return b;
     }
 
+    // The members below exist under the same names in the Linux and macOS version, so that the pages in shared/ui fit both.
+    public static void Tip(FrameworkElement on, string text) => on.ToolTip = text;
+    public static void Show(object? element, bool visible) => ((UIElement)element!).Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Writes a value into a row; here a missing one stays as a dash, a hint that access is missing.</summary>
+    public static void Fill(TextBlock row, SensorType type, float? value) => row.Text = Format.Value(type, value);
+    public static Border Boxed(UIElement content) => new() { Child = content, VerticalAlignment = VerticalAlignment.Center };
+    public static ProgressBar ThinBar(Thickness margin) => new() { Style = (Style)Application.Current.Resources["ThinBar"], Margin = margin };
+
+    public static CheckBox CheckBox(string text, bool on, Action<bool> changed)
+    {
+        var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, 6, 18, 2) };
+        // Not Click: screen readers toggle the box without clicking it.
+        box.Checked += (_, _) => changed(true);
+        box.Unchecked += (_, _) => changed(false);
+        return box;
+    }
+
+    /// <summary>One of several options, of which one is chosen.</summary>
+    public static RadioButton Option(string text, string group, bool on, Action chosen)
+    {
+        var b = new RadioButton
+        {
+            Content = text, GroupName = group, IsChecked = on, Margin = new Thickness(0, 0, 4, 0), Style = (Style)Application.Current.Resources["NavButton"],
+        };
+        b.Checked += (_, _) => chosen();
+        return b;
+    }
+
     /// <summary>A row with a name on the left and a value on the right.</summary>
     public static (Grid Row, TextBlock Value) Row(string name, FrameworkElement icon)
     {

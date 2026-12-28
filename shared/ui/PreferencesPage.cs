@@ -1,11 +1,7 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-
 namespace PcMonitor;
 
 /// <summary>All settings on one page. Every change applies and is saved at once.</summary>
-public sealed class PreferencesWindow : Window
+public sealed class PreferencesPage : StackPanel
 {
     public static readonly (string Key, string Name, string Icon)[] CardKinds =
     [
@@ -14,17 +10,11 @@ public sealed class PreferencesWindow : Window
     ];
 
     private readonly WidgetView _preview = new();
-    private readonly StackPanel _page = new() { Margin = new Thickness(14) };
     private int _group;
-    public FrameworkElement Page => _page;
 
-    public PreferencesWindow()
+    public PreferencesPage()
     {
-        Title = "Preferințe – Monitor PC";
-        (Width, Height, MinWidth, MinHeight) = (760, 820, 640, 400);
-        Background = Ui.Page;
-        FontFamily = new FontFamily("Segoe UI");
-        Content = new ScrollViewer { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Margin = new Thickness(14);
         var s = Settings.Current;
         var gpus = Device.Gpus(MainWindow.Latest);
         // An older version could only hide all graphics cards together.
@@ -87,44 +77,51 @@ public sealed class PreferencesWindow : Window
         dashboard.Children.Add(Check("Animează ventilatoarele după viteza lor", s.AnimateFans, v => s.AnimateFans = v));
 
         var app = Section("Aplicație", null);
-        app.Children.Add(Choice("Aspect", s.Theme, v => s.Theme = v, ("Ca în Windows", "auto"), ("Luminos", "light"), ("Întunecat", "dark")));
+        app.Children.Add(Choice("Aspect", s.Theme, v => s.Theme = v, (OperatingSystem.IsWindows() ? "Ca în Windows" : "Ca în sistem", "auto"), ("Luminos", "light"), ("Întunecat", "dark")));
         app.Children.Add(Choice("Actualizare la fiecare", s.IntervalSeconds, v => s.IntervalSeconds = v, ("1 secundă", 1), ("2 secunde", 2), ("5 secunde", 5)));
         app.Children.Add(AutostartBox());
 
+        _preview.Update(MainWindow.Latest);
+    }
+
+    /// <summary>Keeps the preview live. The window calls these when it opens and closes.</summary>
+    public void Attach()
+    {
         Settings.Changed += OnChanged;
         MainWindow.Refreshed += _preview.Update;
-        Closed += (_, _) => { Settings.Changed -= OnChanged; MainWindow.Refreshed -= _preview.Update; };
-        SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
-        _preview.Update(MainWindow.Latest);
+    }
+
+    public void Detach()
+    {
+        Settings.Changed -= OnChanged;
+        MainWindow.Refreshed -= _preview.Update;
     }
 
     private void OnChanged()
     {
         _preview.Rebuild();
         _preview.Update(MainWindow.Latest);
-        Theme.ApplyTitleBar(this);
     }
 
-    private static FrameworkElement AutostartBox()
+    private static CheckBox AutostartBox()
     {
-        var box = new CheckBox { Content = "Pornește odată cu Windows", IsChecked = Autostart.IsOn, Margin = new Thickness(0, 6, 0, 2) };
-        if (!Environment.IsPrivilegedProcess)
+        const string text = "Pornește odată cu sistemul";
+        CheckBox? box = null;
+        bool undoing = false;
+        box = Ui.CheckBox(Autostart.CanChange ? text : text + " (se poate schimba doar când aplicația rulează ca administrator)", Autostart.IsOn, on =>
         {
-            box.IsEnabled = false;
-            box.Content = "Pornește odată cu Windows (se poate schimba doar când aplicația rulează ca administrator)";
-        }
-        box.Click += (_, _) =>
-        {
-            if (Autostart.Set(box.IsChecked == true)) return;
-            box.IsChecked = !box.IsChecked;
-            box.Content = "Pornește odată cu Windows (Windows a refuzat schimbarea)";
-        };
+            if (undoing || Autostart.Set(on)) return;
+            undoing = true;
+            box!.IsChecked = !on;
+            undoing = false;
+            box.Content = text + " (sistemul a refuzat schimbarea)";
+        });
+        box.IsEnabled = Autostart.CanChange;
         return box;
     }
 
     /// <summary>The fan is drawn in two parts so that its blades can turn; here it just stands still.</summary>
-    private static FrameworkElement Picture(string icon, double size) =>
-        icon == "ventilator" ? new FanIcon(size) : Icons.Image(icon, size);
+    private static Border Picture(string icon, double size) => Ui.Boxed(icon == "ventilator" ? new FanIcon(size) : Icons.Image(icon, size));
 
     private StackPanel Section(string title, string? note)
     {
@@ -135,7 +132,7 @@ public sealed class PreferencesWindow : Window
             hint.Margin = new Thickness(0, 2, 0, 8);
             body.Children.Add(hint);
         }
-        _page.Children.Add(new Border
+        Children.Add(new Border
         {
             Background = Ui.Card, BorderBrush = Ui.Border, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
             Padding = new Thickness(16, 14, 16, 14), Margin = new Thickness(0, 0, 0, 12), Child = body,
@@ -143,14 +140,7 @@ public sealed class PreferencesWindow : Window
         return body;
     }
 
-    private static CheckBox Check(string text, bool on, Action<bool> set)
-    {
-        var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, 6, 18, 2) };
-        // Not Click: screen readers toggle the box without clicking it.
-        box.Checked += (_, _) => { set(true); Settings.Save(); };
-        box.Unchecked += (_, _) => { set(false); Settings.Save(); };
-        return box;
-    }
+    private static CheckBox Check(string text, bool on, Action<bool> set) => Ui.CheckBox(text, on, v => { set(v); Settings.Save(); });
 
     private static void Toggle(HashSet<string> set, string key, bool on)
     {
@@ -158,19 +148,13 @@ public sealed class PreferencesWindow : Window
     }
 
     /// <summary>A label with a row of options, of which one is chosen.</summary>
-    private FrameworkElement Choice<T>(string label, T current, Action<T> set, params (string Text, T Value)[] options)
+    private StackPanel Choice<T>(string label, T current, Action<T> set, params (string Text, T Value)[] options)
     {
         var buttons = new WrapPanel();
         string group = "g" + _group++;
         foreach (var (text, value) in options)
         {
-            var b = new RadioButton
-            {
-                Content = text, GroupName = group, IsChecked = Equals(value, current), Margin = new Thickness(0, 0, 4, 0),
-                Style = (Style)Application.Current.Resources["NavButton"],
-            };
-            b.Checked += (_, _) => { set(value); Settings.Save(); };
-            buttons.Children.Add(b);
+            buttons.Children.Add(Ui.Option(text, group, Equals(value, current), () => { set(value); Settings.Save(); }));
         }
         var name = Ui.Label(label, 12, Ui.Muted);
         name.Margin = new Thickness(0, 0, 0, 4);

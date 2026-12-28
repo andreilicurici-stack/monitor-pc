@@ -10,6 +10,7 @@ public static class Autostart
 {
     private const string TaskName = "Monitor PC";
 
+    public static bool CanChange => Environment.IsPrivilegedProcess;
     public static bool IsOn => Run("/Query", "/TN", TaskName) == 0;
 
     /// <summary>Needs administrator rights. Returns false if Windows refused.</summary>

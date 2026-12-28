@@ -1,11 +1,10 @@
 using System.Globalization;
-using LibreHardwareMonitor.Hardware;
 
 namespace PcMonitor;
 
 public static class Format
 {
-    private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
+    private static readonly NumberFormatInfo Ro = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
     public const string None = "–";
 
     public static string N(float v, int digits = 0) => v.ToString("N" + digits, Ro);

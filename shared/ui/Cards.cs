@@ -1,7 +1,3 @@
-using System.Windows;
-using System.Windows.Controls;
-using LibreHardwareMonitor.Hardware;
-
 namespace PcMonitor;
 
 /// <summary>A dashboard panel. It pulls what it needs out of each new snapshot.</summary>
@@ -10,7 +6,7 @@ public abstract class CardBase : Border
     protected readonly StackPanel Body = new();
     private readonly TextBlock _subtitle = Ui.Label("", 12, Ui.Muted);
 
-    /// <summary>Which of <see cref="PreferencesWindow.CardKinds"/> this is.</summary>
+    /// <summary>Which of <see cref="PreferencesPage.CardKinds"/> this is.</summary>
     public string Kind { get; }
     /// <summary>What hides this very card in the preferences; same as Kind unless a PC has several of the kind.</summary>
     public string Key { get; protected init; }
@@ -26,7 +22,7 @@ public abstract class CardBase : Border
         Margin = new Thickness(6);
         Child = Body;
         _subtitle.Text = subtitle;
-        _subtitle.ToolTip = subtitle;
+        Ui.Tip(_subtitle, subtitle);
         _subtitle.Margin = new Thickness(0, 2, 0, 0);
         var picture = Icons.Image(icon, 52);
         picture.Margin = new Thickness(0, 0, 14, 0);
@@ -108,19 +104,10 @@ public sealed class CpuCard : CardBase
     {
         if (all.FirstOrDefault(x => x.Id == _id) is not { } d) return;
         _load.Set(d.Get(SensorType.Load, "CPU Total"));
-        _temp.Set(Temperature(d), Settings.Current.WarmCelsius, Settings.Current.WarmCelsius + 10);
-        _clock.Text = Format.Value(SensorType.Clock, Clock(d));
-        _power.Text = Format.Value(SensorType.Power, Power(d));
+        _temp.Set(Metrics.CpuTemperature(d), Settings.Current.WarmCelsius, Settings.Current.WarmCelsius + 10);
+        Ui.Fill(_clock, SensorType.Clock, Metrics.CpuClock(d));
+        Ui.Fill(_power, SensorType.Power, Metrics.CpuPower(d));
     }
-
-    public static float? Clock(Device d) => d.Readings
-        .Where(r => r.Type == SensorType.Clock && r.Name.Contains("Core") && !r.Name.Contains("Effective")).Max(r => r.Value);
-
-    public static float? Power(Device d) => d.Get(SensorType.Power, "CPU Package", "Package") ?? d.Get(SensorType.Power);
-
-    public static float? Temperature(Device d) =>
-        d.Get(SensorType.Temperature, "Core (Tctl/Tdie)", "Core (Tdie)", "Core (Tctl)", "CPU Package", "Core Max", "Core Average")
-        ?? d.Get(SensorType.Temperature);
 }
 
 /// <summary>One graphics card. Rows the card has no sensor for stay hidden.</summary>
@@ -136,15 +123,15 @@ public sealed class GpuCard : CardBase
         Key = KeyFor(d);
         _load = AddMetric("s-utilizare", "Utilizare", v => Format.N(v) + "%", 100);
         _temp = AddMetric("s-temperatura", "Temperatură", Format.Temperature, 100);
-        Row("s-temperatura", "Cel mai cald punct", x => Text(SensorType.Temperature, HotSpot(x)));
-        Row("s-temperatura", "Temperatură memorie", x => Text(SensorType.Temperature, MemoryTemperature(x)));
+        Row("s-temperatura", "Cel mai cald punct", x => Text(SensorType.Temperature, Metrics.GpuHotSpot(x)));
+        Row("s-temperatura", "Temperatură memorie", x => Text(SensorType.Temperature, Metrics.GpuMemoryTemperature(x)));
         Row("s-temperatura", "Temperatură SoC", x => Text(SensorType.Temperature, x.Get(SensorType.Temperature, "GPU SoC", "GPU VR SoC")));
-        Row("s-memorie", "Memorie video", MemoryText);
+        Row("s-memorie", "Memorie video", Metrics.GpuMemoryText);
         Row("s-frecventa", "Frecvență nucleu", x => Text(SensorType.Clock, x.Get(SensorType.Clock, "GPU Core")));
         Row("s-frecventa", "Frecvență memorie", x => Text(SensorType.Clock, x.Get(SensorType.Clock, "GPU Memory")));
-        Row("s-putere", d.IsIntegratedGpu ? "Consum (raportat de driver)" : "Consum", x => Text(SensorType.Power, Power(x)));
+        Row("s-putere", d.IsIntegratedGpu ? "Consum (raportat de driver)" : "Consum", x => Text(SensorType.Power, Metrics.GpuPower(x)));
         Row("s-tensiune", "Tensiune nucleu", x => Text(SensorType.Voltage, x.Get(SensorType.Voltage, "GPU Core")));
-        Row("s-ventilator", "Ventilator", FanText);
+        Row("s-ventilator", "Ventilator", Metrics.GpuFanText);
     }
 
     public static string KeyFor(Device d) => "gpu:" + d.Id;
@@ -155,40 +142,19 @@ public sealed class GpuCard : CardBase
     {
         if (all.FirstOrDefault(x => x.Id == _id) is not { } d) return;
         _load.Set(d.Get(SensorType.Load, "GPU Core", "D3D 3D"));
-        var temperature = Temperature(d);
-        if (temperature is not null) _temp.Visibility = Visibility.Visible;
-        else if (!d.Readings.Any(r => r.Type == SensorType.Temperature && r.Name is ("GPU Core" or "GPU Hot Spot"))) _temp.Visibility = Visibility.Collapsed;
+        var temperature = Metrics.GpuTemperature(d);
+        if (temperature is not null) Ui.Show(_temp, true);
+        else if (!d.Readings.Any(r => r.Type == SensorType.Temperature && r.Name is ("GPU Core" or "GPU Hot Spot"))) Ui.Show(_temp, false);
         _temp.Set(temperature, Settings.Current.WarmCelsius, Settings.Current.WarmCelsius + 10);
         foreach (var (text, read) in _rows)
         {
             var value = read(d);
             text.Text = value ?? Format.None;
-            ((UIElement)text.Parent).Visibility = value is null ? Visibility.Collapsed : Visibility.Visible;
+            Ui.Show(text.Parent, value is not null);
         }
     }
 
     private static string? Text(SensorType type, float? v) => v is null ? null : Format.Value(type, v);
-
-    private static string? MemoryText(Device d)
-    {
-        var total = d.Get(SensorType.SmallData, "GPU Memory Total", "D3D Dedicated Memory Total");
-        if (MemoryUsed(d) is not { } used) return null;
-        return total is { } t and > 0 ? $"{Format.N(used, 1)} din {Format.N(t / 1024, 1)} GB ({Format.N(used * 1024 / t * 100)}%)" : Format.Value(SensorType.Data, used);
-    }
-
-    private static string? FanText(Device d)
-    {
-        if (d.Get(SensorType.Fan) is not { } rpm) return null;
-        var text = Format.Value(SensorType.Fan, rpm);
-        return rpm > 0 && d.Get(SensorType.Control) is { } percent ? $"{text} ({Format.N(percent)}%)" : text;
-    }
-
-    public static float? Temperature(Device d) => d.Get(SensorType.Temperature, "GPU Core", "GPU Hot Spot");
-    public static float? HotSpot(Device d) => d.Get(SensorType.Temperature, "GPU Hot Spot");
-    public static float? MemoryTemperature(Device d) => d.Get(SensorType.Temperature, "GPU Memory", "GPU Memory Junction");
-    /// <summary>In GB.</summary>
-    public static float? MemoryUsed(Device d) => d.Get(SensorType.SmallData, "GPU Memory Used", "D3D Dedicated Memory Used") / 1024;
-    public static float? Power(Device d) => d.Get(SensorType.Power, "GPU Package", "GPU Power") ?? d.Get(SensorType.Power);
 }
 
 public sealed class MemoryCard : CardBase
@@ -236,18 +202,13 @@ public sealed class StorageCard : CardBase
     {
         if (all.FirstOrDefault(x => x.Id == _id) is not { } d) return;
         _activity.Set(d.Get(SensorType.Load, "Total Activity"));
-        var t = Temperature(d);
-        _temp.Text = Format.Value(SensorType.Temperature, t) + (t >= Warm + 10 ? "  ⚠ Foarte cald" : t >= Warm ? "  ▲ Cald" : "");
-        _space.Text = Format.Value(SensorType.Load, d.Get(SensorType.Load, "Used Space"));
+        var t = Metrics.DriveTemperature(d);
+        Ui.Fill(_temp, SensorType.Temperature, t);
+        _temp.Text += t >= Metrics.WarmDrive + 10 ? "  ⚠ Foarte cald" : t >= Metrics.WarmDrive ? "  ▲ Cald" : "";
+        Ui.Fill(_space, SensorType.Load, d.Get(SensorType.Load, "Used Space"));
         _read.Text = Format.Rate(d.Get(SensorType.Throughput, "Read Rate"));
         _write.Text = Format.Rate(d.Get(SensorType.Throughput, "Write Rate"));
     }
-
-    /// <summary>Drives are uncomfortable well below the temperatures a processor runs at.</summary>
-    public const float Warm = 60;
-
-    public static float? Temperature(Device d) =>
-        d.Get(SensorType.Temperature, "Temperature", "Composite Temperature") ?? d.Get(SensorType.Temperature);
 }
 
 public sealed class NetworkCard : CardBase
@@ -255,7 +216,7 @@ public sealed class NetworkCard : CardBase
     private readonly string _id;
     private readonly Metric _down, _up;
 
-    public NetworkCard(Device d) : base("net", Icons.For(d.Type, d.Name), "Rețea", d.Name)
+    public NetworkCard(Device d) : base("net", IconNames.For(d.Type, d.Name), "Rețea", d.Name)
     {
         _id = d.Id;
         _down = AddMetric("s-jos", "Descărcare", v => Format.Rate(v), null);
