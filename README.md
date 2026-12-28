@@ -17,7 +17,8 @@ temperaturile, frecvențele, consumul și viteza ventilatoarelor.
 | Mac cu procesor Apple (M1 sau mai nou), macOS 14+ | [MonitorPC-macos-arm64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-arm64.zip) |
 | Mac cu procesor Intel, macOS 14+ | [MonitorPC-macos-x64.zip](https://github.com/andreilicurici-stack/monitor-pc/raw/download/MonitorPC-macos-x64.zip) |
 
-Varianta pentru macOS este una de probă: nu a fost încă rulată pe un Mac real.
+Varianta pentru macOS este una de probă: pornește pe macOS 26 cu procesor Apple (testată pe un Mac virtual),
+dar temperaturile, ventilatoarele și placa video nu au fost verificate pe un Mac real, iar varianta Intel nu a fost încă pornită.
 
 Programul nu este semnat digital cu un certificat plătit, deci Windows și macOS afișează un avertisment la prima pornire.
 

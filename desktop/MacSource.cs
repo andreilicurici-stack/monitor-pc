@@ -122,6 +122,8 @@ public sealed class MacSource : SourceBase
         int i = 0;
         foreach (var s in Mac.Services("IOBlockStorageDriver"))
         {
+            var name = (Mac.Property(s, "Device Characteristics", "Product Name") as string)?.Trim() ?? "Disc";
+            if (name == "Disk Image") continue; // an opened .dmg file, not a drive
             var id = "/disk/" + i;
             var r = new List<Reading>();
             double? time = Mac.NumberOf(s, stats, "Total Time (Read)") + Mac.NumberOf(s, stats, "Total Time (Write)"); // nanoseconds
@@ -134,7 +136,7 @@ public sealed class MacSource : SourceBase
                 var volume = new DriveInfo("/");
                 Add(r, id + "/space", "Used Space", SensorType.Load, (1 - (double)volume.TotalFreeSpace / volume.TotalSize) * 100);
             }
-            yield return new(id, (Mac.Property(s, "Device Characteristics", "Product Name") as string)?.Trim() ?? "Disc", HardwareType.Storage, r);
+            yield return new(id, name, HardwareType.Storage, r);
         }
     }
 
