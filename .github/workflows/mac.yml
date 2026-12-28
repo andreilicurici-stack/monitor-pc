@@ -3,7 +3,7 @@ on: { push: { branches: [verificare-mac] } }
 permissions: { contents: write }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, arch: arm64 }, { os: macos-15-intel, arch: x64 } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-14, arch: arm64, name: mac14 }, { os: macos-15, arch: arm64, name: mac15 }, { os: macos-26, arch: arm64, name: mac26 }, { os: macos-15-intel, arch: x64, name: intel15 } ] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env: { AVALONIA_TELEMETRY_OPTOUT: 1 }
@@ -21,8 +21,12 @@ jobs:
           for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done
           kill -0 $p 2>/dev/null && { echo "nu s-a inchis"; sample $p 1 | head -60; kill -9 $p; }; wait $p; echo "images $?"
           cp ~/Library/Application\ Support/PcMonitor/erori.log /tmp/r/; ls -la /tmp/r
+          curl -sLo /tmp/z.zip https://github.com/${{ github.repository }}/raw/download/MonitorPC-macos-${{ matrix.arch }}.zip; ditto -xk /tmp/z.zip /tmp/z
+          codesign --verify --deep --strict --verbose=2 "/tmp/z/Monitor PC.app"; echo "codesign $?"
+          "/tmp/z/Monitor PC.app/Contents/MacOS/monitor-pc" --report /tmp/r/raport-zip.txt; echo "zip report $?"
+          open "/tmp/z/Monitor PC.app"; sleep 8; pgrep -fl "Monitor PC.app"; screencapture -x /tmp/r/app.png; pkill -f "Monitor PC.app"
           vm_stat | head -30; ls ~/Library/Logs/DiagnosticReports | head; true
       - if: always()
         run: |
           cd /tmp/r && git init -q && git config user.name test && git config user.email test@users.noreply.github.com && git add -A && git commit -qm "Rezultat ${{ matrix.arch }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/rezultat-mac-${{ matrix.arch }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/rezultat-${{ matrix.name }}
