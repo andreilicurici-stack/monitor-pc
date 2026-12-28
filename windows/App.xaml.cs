@@ -11,7 +11,8 @@ namespace PcMonitor;
 /// Options: --demo (invented values), --no-elevate (skip the administrator prompt),
 /// --images FOLDER (with default settings, save every page as PNG after 20 seconds and exit),
 /// --theme light|dark (ignore the Windows mode),
-/// --report FILE (write everything detected to a text file and exit).
+/// --report FILE (write everything detected to a text file and exit),
+/// --uninstall (used by the uninstaller: stop starting with Windows and exit).
 /// </summary>
 public partial class App : Application
 {
@@ -25,6 +26,12 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += (_, ex) => Log.Write(ex.Exception);
 
+        if (e.Args.Contains("--uninstall"))
+        {
+            Autostart.RemoveIfThisCopy();
+            Shutdown();
+            return;
+        }
         int report = Array.IndexOf(e.Args, "--report");
         if (report >= 0 && report + 1 < e.Args.Length)
         {

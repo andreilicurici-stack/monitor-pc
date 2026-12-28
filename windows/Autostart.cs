@@ -13,6 +13,13 @@ public static class Autostart
     public static bool CanChange => Environment.IsPrivilegedProcess;
     public static bool IsOn => Run("/Query", "/TN", TaskName) == 0;
 
+    /// <summary>For the uninstaller: removes the task unless it starts a copy of the app somewhere else.</summary>
+    public static void RemoveIfThisCopy()
+    {
+        if (Output("/Query", "/TN", TaskName, "/XML") is { } xml && xml.Contains(">" + System.Security.SecurityElement.Escape(Environment.ProcessPath) + "<", StringComparison.OrdinalIgnoreCase))
+            Set(false);
+    }
+
     /// <summary>Needs administrator rights. Returns false if Windows refused.</summary>
     public static bool Set(bool on)
     {
@@ -39,11 +46,23 @@ public static class Autostart
         finally { File.Delete(file); }
     }
 
+    private static ProcessStartInfo Command(string[] args) =>
+        new(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), args) { CreateNoWindow = true, UseShellExecute = false };
+
     private static int Run(params string[] args)
     {
-        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), args) { CreateNoWindow = true, UseShellExecute = false };
-        using var p = Process.Start(start)!;
+        using var p = Process.Start(Command(args))!;
         p.WaitForExit();
         return p.ExitCode;
+    }
+
+    private static string? Output(params string[] args)
+    {
+        var start = Command(args);
+        start.RedirectStandardOutput = true;
+        using var p = Process.Start(start)!;
+        var text = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return p.ExitCode == 0 ? text : null;
     }
 }
