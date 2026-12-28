@@ -1,0 +1,57 @@
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+hw.model: VirtualMac2,1
+machdep.cpu.brand_string: Apple M1 (Virtual)
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:15.11
+report 0
+ %CPU    RSS COMMAND
+  0.4 203472 /tmp/b/monitor-pc --images /tmp/r/img
+images 0
+cp: /Users/runner/Library/Application Support/PcMonitor/erori.log: No such file or directory
+total 408
+drwxr-xr-x  6 runner  wheel     192 Dec 28 15:46 .
+drwxrwxrwt  6 root    wheel     192 Dec 28 15:46 ..
+-rw-r--r--@ 1 runner  wheel  197250 Dec 28 15:46 ecran.png
+drwxr-xr-x  7 runner  wheel     224 Dec 28 15:46 img
+-rw-r--r--  1 runner  wheel     393 Dec 28 15:46 log.txt
+-rw-r--r--  1 runner  wheel    1284 Dec 28 15:46 raport.txt
+--prepared:/private/tmp/z/Monitor PC.app/Contents/MacOS/libAvaloniaNative.dylib
+--validated:/private/tmp/z/Monitor PC.app/Contents/MacOS/libAvaloniaNative.dylib
+--prepared:/private/tmp/z/Monitor PC.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--validated:/private/tmp/z/Monitor PC.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--prepared:/private/tmp/z/Monitor PC.app/Contents/MacOS/libSkiaSharp.dylib
+--validated:/private/tmp/z/Monitor PC.app/Contents/MacOS/libSkiaSharp.dylib
+/tmp/z/Monitor PC.app: valid on disk
+/tmp/z/Monitor PC.app: satisfies its Designated Requirement
+codesign 0
+zip report 0
+1953 /private/tmp/z/Monitor PC.app/Contents/MacOS/monitor-pc
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                    16789.
+Pages active:                                 176536.
+Pages inactive:                               175458.
+Pages speculative:                               809.
+Pages throttled:                                   0.
+Pages wired down:                              63152.
+Pages purgeable:                                1280.
+"Translation faults":                        2842182.
+Pages copy-on-write:                          207189.
+Pages zero filled:                            896144.
+Pages reactivated:                             97213.
+Pages purged:                                   2927.
+File-backed pages:                            194961.
+Anonymous pages:                              157842.
+Pages stored in compressor:                    76156.
+Pages occupied by compressor:                  25001.
+Decompressions:                                26445.
+Compressions:                                 115852.
+Pageins:                                      340336.
+Pageouts:                                      10423.
+Swapins:                                           0.
+Swapouts:                                          0.
+Retired

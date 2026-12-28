@@ -1,0 +1,37 @@
+macOS 26.7.3, Arm64
+
+[Motherboard] VirtualMac2,1
+
+[SuperIO] VirtualMac2,1
+
+[Cpu] Apple M1 (Virtual)
+  Load         CPU Total                            86%
+
+[GpuIntel] VirtualMac2,1
+
+[Memory] Total Memory
+  Load         Memory                               54%
+  Data         Memory Used                          3,8 GB
+  Data         Memory Available                     3,2 GB
+
+[Storage] Disc
+  Load         Total Activity                       24%
+  Throughput   Read Rate                            13,0 MB/s
+  Throughput   Write Rate                           156 KB/s
+  Load         Used Space                           71%
+
+[Storage] Disk Image
+  Load         Total Activity                       0%
+  Throughput   Read Rate                            0 KB/s
+  Throughput   Write Rate                           0 KB/s
+
+[Storage] Disk Image
+  Load         Total Activity                       0%
+  Throughput   Read Rate                            0 KB/s
+  Throughput   Write Rate                           0 KB/s
+
+[Network] Ethernet (en0)
+  Throughput   Download Speed                       0 KB/s
+  Throughput   Upload Speed                         0 KB/s
+  Data         Data Downloaded                      0,5 GB
+  Data         Data Uploaded                        0,0 GB
