@@ -25,6 +25,11 @@ public sealed class Settings
     public double? WidgetLeft { get; set; }
     public double? WidgetTop { get; set; }
 
+    /// <summary>Off until the user allows the app to set fan speeds.</summary>
+    public bool FanControl { get; set; }
+    /// <summary>Rules by fan output; a fan without one is left to the motherboard. Replaced, never changed, because the sensor thread reads it.</summary>
+    public IReadOnlyDictionary<string, FanRule> Fans { get; set; } = new Dictionary<string, FanRule>();
+
     public static Settings Current { get; private set; } = new();
     /// <summary>False for test images: defaults are used and nothing is written.</summary>
     public static bool Persistent { get; set; } = true;
@@ -44,6 +49,7 @@ public sealed class Settings
             s.WidgetOpacity = Math.Clamp(s.WidgetOpacity, 30, 100);
             s.HiddenCards ??= [];
             s.WidgetItems ??= [];
+            s.Fans ??= new Dictionary<string, FanRule>();
             Current = s;
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Log.Write(e); }

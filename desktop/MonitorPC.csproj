@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>PcMonitor</RootNamespace>
     <AssemblyName>monitor-pc</AssemblyName>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <RuntimeIdentifiers>linux-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
     <!-- Otherwise the program would not start on a Linux without the ICU libraries. -->
     <InvariantGlobalization>true</InvariantGlobalization>

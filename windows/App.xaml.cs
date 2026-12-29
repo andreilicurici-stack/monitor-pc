@@ -12,6 +12,7 @@ namespace PcMonitor;
 /// --images FOLDER (with default settings, save every page as PNG after 20 seconds and exit),
 /// --theme light|dark (ignore the Windows mode),
 /// --report FILE (write everything detected to a text file and exit),
+/// --fan-guard (used by the app itself, see FanGuard),
 /// --uninstall (used by the uninstaller: stop starting with Windows and exit).
 /// </summary>
 public partial class App : Application
@@ -29,6 +30,14 @@ public partial class App : Application
         if (e.Args.Contains("--uninstall"))
         {
             Autostart.RemoveIfThisCopy();
+            Shutdown();
+            return;
+        }
+        int guard = Array.IndexOf(e.Args, FanGuard.Option);
+        if (guard >= 0)
+        {
+            try { FanGuard.Watch(e.Args[(guard + 1)..]); }
+            catch (Exception ex) { Log.Write(ex); }
             Shutdown();
             return;
         }

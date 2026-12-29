@@ -43,6 +43,8 @@ public sealed class MainWindow : Window
     private readonly CancellationTokenSource _stop = new();
     private readonly ListView _table;
     private FansCard? _fans;
+    private readonly FansPage _fansPage = new();
+    private readonly Action _openFans;
 
     public MainWindow(bool demo)
     {
@@ -57,9 +59,10 @@ public sealed class MainWindow : Window
         var root = new DockPanel();
         var header = new DockPanel { Margin = new Thickness(16, 14, 16, 4) };
         var dashboardButton = new RadioButton { Content = "Panou", IsChecked = true };
+        var fansButton = new RadioButton { Content = "Ventilatoare" };
         var tableButton = new RadioButton { Content = "Toți senzorii" };
         var nav = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var b in new[] { dashboardButton, tableButton })
+        foreach (var b in new[] { dashboardButton, fansButton, tableButton })
         {
             b.Style = (Style)Application.Current.Resources["NavButton"];
             nav.Children.Add(b);
@@ -77,10 +80,16 @@ public sealed class MainWindow : Window
         var dashboard = new ScrollViewer { Content = _cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var table = _table = BuildTable();
         table.Visibility = Visibility.Collapsed;
-        root.Children.Add(new Grid { Children = { dashboard, table } });
-        dashboardButton.Checked += (_, _) => (dashboard.Visibility, table.Visibility) = (Visibility.Visible, Visibility.Collapsed);
+        var fans = new ScrollViewer { Content = _fansPage, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed };
+        var pages = new Grid { Children = { dashboard, fans, table } };
+        root.Children.Add(pages);
+        void Open(UIElement page) { foreach (UIElement p in pages.Children) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed; }
+        dashboardButton.Checked += (_, _) => Open(dashboard);
+        fansButton.Checked += (_, _) => Open(fans);
+        fans.IsVisibleChanged += (_, _) => _fansPage.Refresh();
+        _openFans = () => fansButton.IsChecked = true;
         table.IsVisibleChanged += (_, _) => FillTable();
-        tableButton.Checked += (_, _) => (dashboard.Visibility, table.Visibility) = (Visibility.Collapsed, Visibility.Visible);
+        tableButton.Checked += (_, _) => Open(table);
         _cards.SizeChanged += (_, _) => FitCards();
         Content = root;
 
@@ -165,6 +174,14 @@ public sealed class MainWindow : Window
         _table.Visibility = Visibility.Visible;
         UpdateLayout();
         Save(_table, "senzori.png");
+        _table.Visibility = Visibility.Collapsed;
+
+        Settings.Current.Fans = new Dictionary<string, FanRule> { ["f1"] = new() { Mode = FanRule.Curve }, ["f2"] = new() { Percent = 55 } };
+        Settings.Current.FanControl = true;
+        _openFans();
+        await Task.Delay(4000);
+        Save(_fansPage, "ventilatoare.png");
+        (Settings.Current.Fans, Settings.Current.FanControl) = (new Dictionary<string, FanRule>(), false);
 
         var widget = new WidgetWindow(() => { }, () => { });
         widget.Show();
@@ -210,10 +227,14 @@ public sealed class MainWindow : Window
         try
         {
             await Task.Run(() => { lock (_sourceLock) _source = _demo ? new DemoSource() : new HardwareSource(); });
+            if (_source is IFanOutputs outputs) _fanControl = new FanController(outputs);
+            _fansPage.IdentifyRequested += id => _fanControl?.Identify(id);
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
             while (true)
             {
-                var next = Task.Delay(TimeSpan.FromSeconds(Settings.Current.IntervalSeconds), _stop.Token);
-                var devices = await Task.Run(() => { lock (_sourceLock) return _source?.Read() ?? []; });
+                int seconds = Settings.Current.FanControl ? Math.Min(2, Settings.Current.IntervalSeconds) : Settings.Current.IntervalSeconds;
+                var next = Task.Delay(TimeSpan.FromSeconds(seconds), _stop.Token);
+                var devices = await Task.Run(ReadAndControl);
                 _stop.Token.ThrowIfCancellationRequested();
                 Show(devices);
                 await next;
@@ -225,16 +246,69 @@ public sealed class MainWindow : Window
             Log.Write(e);
             _status.Text = "Citirea senzorilor s-a oprit.";
             ShowNotice("Eroare: " + e.Message, null, null);
+            await Task.Run(ReleaseSensors); // nobody watches the temperatures any more
         }
     }
 
     private readonly object _sourceLock = new();
     private ISensorSource? _source;
+    private FanController? _fanControl;
+    private readonly FanGuard _fanGuard = new();
+    private DateTime _fansPausedUntil;
+    private string? _fanFailure;
+
+    private IReadOnlyList<Device> ReadAndControl()
+    {
+        lock (_sourceLock)
+        {
+            if (_source is null) return [];
+            var devices = _source.Read();
+            if (_fanControl is null) return devices;
+            try
+            {
+                bool on = Settings.Current.FanControl && DateTime.UtcNow >= _fansPausedUntil;
+                if (on) _fanFailure = null; // the user has switched it on again
+                // Before the first fan is taken over, so that there is no moment without a guard.
+                if (!_demo && (on || _fanControl.Active)) _fanGuard.Beat();
+                _fanControl.Step(devices, on, Settings.Current.Fans, DateTime.UtcNow);
+                if (!on && !_fanControl.Active) _fanGuard.Dispose();
+                _fansPage.Report(_source as IFanOutputs, _fanControl, _fanFailure);
+            }
+            catch (Exception e)
+            {
+                Log.Write(e);
+                Settings.Current.FanControl = false;
+                _fanFailure = "Controlul s-a oprit din cauza unei erori: " + e.Message;
+                _fanControl.ReleaseAll();
+                _fansPage.Report(_source as IFanOutputs, _fanControl, _fanFailure);
+            }
+            return devices;
+        }
+    }
+
+    /// <summary>Gives the fans back before the PC sleeps: the board forgets the speeds then, and nobody would watch the temperature.</summary>
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.StatusChange) return;
+        _fansPausedUntil = e.Mode == Microsoft.Win32.PowerModes.Suspend ? DateTime.MaxValue : DateTime.UtcNow.AddSeconds(10);
+        if (e.Mode != Microsoft.Win32.PowerModes.Suspend) return;
+        try { lock (_sourceLock) _fanControl?.ReleaseAll(); }
+        catch (Exception x) { Log.Write(x); }
+    }
 
     /// <summary>Releases the sensor drivers. Waits for a reading in progress, so call it off the UI thread.</summary>
     public void ReleaseSensors()
     {
-        lock (_sourceLock) { _source?.Dispose(); _source = null; }
+        lock (_sourceLock)
+        {
+            try { _fanControl?.ReleaseAll(); }
+            finally
+            {
+                _source?.Dispose(); // the library gives back every fan once more here
+                (_source, _fanControl) = (null, null);
+            }
+            _fanGuard.Dispose(); // not reached if something above failed, and then the guard steps in
+        }
     }
 
     /// <summary>Called when the user starts the program a second time.</summary>
@@ -264,6 +338,7 @@ public sealed class MainWindow : Window
         foreach (CardBase card in _cards.Children) card.Update(devices);
         _widget?.View.Update(devices);
         Refreshed?.Invoke(devices);
+        _fansPage.Refresh();
 
         foreach (var d in devices)
             foreach (var r in d.Readings)

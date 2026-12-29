@@ -38,8 +38,13 @@ public interface ISensorSource : IDisposable
 }
 
 /// <summary>Invented values, used only with --demo to look at the window without real hardware.</summary>
-public sealed class DemoSource : ISensorSource
+public sealed class DemoSource : ISensorSource, IFanOutputs
 {
+    private readonly Dictionary<string, float> _set = [];
+    private FanChannel[] _fans = [];
+    public IReadOnlyList<FanChannel> Fans => _fans;
+    public void SetFan(string id, float? percent) { if (percent is { } p) _set[id] = p; else _set.Remove(id); }
+
     private int _t;
     private readonly Dictionary<string, (float Min, float Max)> _range = [];
 
@@ -54,12 +59,16 @@ public sealed class DemoSource : ISensorSource
             _range[id] = r;
             return new Reading(id, name, type, v, r.Item1, r.Item2);
         }
+        float Rpm(string id, double full, double auto) => _set.TryGetValue(id, out var p) ? (float)(full * p / 100) : (float)auto;
+        float cpuFan = Rpm("f1", 2100, Wave(1180, 90, .12)), systemFan = Rpm("f2", 1500, Wave(840, 40, .1));
+        float? Percent(string id) => _set.TryGetValue(id, out var p) ? p : null;
+        _fans = [new("f1", "CPU Fan", Percent("f1"), cpuFan), new("f2", "System Fan #1", Percent("f2"), systemFan), new("f3", "System Fan #2", null, 0)];
         return
         [
             new("/mb", "Placă de bază demo", HardwareType.Motherboard, []),
             new("/mb/sio", "Super I/O demo", HardwareType.SuperIO,
             [
-                R("f1", "CPU Fan", SensorType.Fan, Wave(1180, 90, .12)), R("f2", "System Fan #1", SensorType.Fan, Wave(840, 40, .1)),
+                R("f1", "CPU Fan", SensorType.Fan, cpuFan), R("f2", "System Fan #1", SensorType.Fan, systemFan),
                 R("f3", "System Fan #2", SensorType.Fan, 0), R("mt", "System", SensorType.Temperature, Wave(38, 1, .05)),
             ]),
             new("/cpu", "Procesor demo", HardwareType.Cpu,
