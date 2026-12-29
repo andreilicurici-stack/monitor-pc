@@ -40,7 +40,7 @@ public sealed class FansPage : StackPanel
             Ui.Label("Control ventilatoare", 16, bold: true),
             _switch,
             Wrapped("Fiecare ventilator rămâne pe Automat (reglat de placa de bază) până îi alegi altceva. La închiderea aplicației, toate revin pe Automat. " +
-                $"Dacă procesorul ajunge la {FanController.CpuLimit:0} °C, ventilatoarele controlate merg la viteză maximă.", Ui.Muted)));
+                $"Dacă procesorul ajunge la {FanController.CpuLimit:0}\u00A0°\u2060C, ventilatoarele controlate merg la viteză maximă.", Ui.Muted)));
         Children.Add(_banner = Panel(_message));
         _banner.Background = Ui.Raised;
         _banner.Visibility = Visibility.Collapsed;
@@ -174,7 +174,7 @@ public sealed class FansPage : StackPanel
 
             fixedPart.Children.Add(Slider("Viteză", minimum, 100, rule.Percent, v => v + "%", v => Edit(rule with { Percent = v })));
 
-            var sources = new WrapPanel();
+            var sources = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             foreach (var (text, source) in new[] { ("Procesor", FanRule.Cpu), ("Placă video", FanRule.Gpu), ("Cea mai caldă dintre ele", FanRule.Hottest) })
                 sources.Children.Add(Ui.Option(text, "s" + fan.Id, rule.Source == source, () => Edit(rule with { Source = source })));
             curvePart.Children.Add(sources);

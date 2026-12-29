@@ -67,10 +67,19 @@ public sealed class FanGuard : IDisposable
         var source = new HardwareSource(boardOnly: true); // not disposed: closing it would undo the speeds set here
         source.Read();
         // An output that shows a percentage is the one left in the app's hands; the board's own show none.
-        foreach (var fan in source.Fans.Where(f => f.Percent is not null)) source.SetFan(fan.Id, 100);
-        MessageBox.Show("Monitor PC s-a oprit neașteptat în timp ce controla ventilatoarele. Pentru siguranță, ele merg acum la viteză maximă.\n\n" +
-            "Repornește calculatorul ca să revină la reglajul automat al plăcii de bază.", "Monitor PC", MessageBoxButton.OK, MessageBoxImage.Warning,
-            MessageBoxResult.OK, MessageBoxOptions.DefaultDesktopOnly);
+        var left = source.Fans.Where(f => f.Percent is not null).ToList();
+        foreach (var fan in left) source.SetFan(fan.Id, 100);
+        if (left.Count > 0) Tell("Pentru siguranță, ele merg acum la viteză maximă.");
+        else if (source.Fans.Count == 0) Tell("Nu am putut verifica ce viteză au acum.");
         Environment.Exit(0);
+    }
+
+    private static void Tell(string state)
+    {
+        // An invisible owner on top of everything, so that the message does not open behind a game or a browser.
+        var owner = new Window { Topmost = true, ShowInTaskbar = false, WindowStyle = WindowStyle.None, AllowsTransparency = true, Opacity = 0, Width = 1, Height = 1, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        owner.Show();
+        MessageBox.Show(owner, "Monitor PC s-a oprit neașteptat în timp ce controla ventilatoarele. " + state +
+            "\n\nRepornește calculatorul ca să revină la reglajul automat al plăcii de bază.", "Monitor PC", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }
