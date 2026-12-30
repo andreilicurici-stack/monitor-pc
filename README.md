@@ -5,6 +5,7 @@ temperaturile, frecvențele, consumul și viteza ventilatoarelor.
 
 - Panou cu un card pentru fiecare componentă, inclusiv câte unul pentru fiecare placă video
 - Widget mic, deasupra celorlalte ferestre, cu valorile alese în Preferințe
+- Control pentru ventilatoarele plăcii de bază, pe Windows: automat, viteză fixă sau după temperatură
 - Listă cu toți senzorii, cu minim și maxim
 - °C sau °F, avertizare la temperatură, temă și culoare de accent preluate din sistem
 
@@ -29,6 +30,12 @@ Programul nu este semnat digital cu un certificat plătit, deci Windows și macO
 procesorului și ventilatoarele plăcii de bază. Dacă driverul există deja, rămâne neschimbat. La dezinstalare driverul rămâne,
 pentru că îl pot folosi și alte programe. Cu `PcMonitor.exe`, fără instalare, driverul se instalează separat.
 Programul cere drepturi de administrator, fără de care unele temperaturi și ventilatoare nu pot fi citite.
+
+**Ventilatoare (Windows).** Controlul este oprit până îl permiți din pagina Ventilatoare. Fiecare ventilator rămâne reglat de
+placa de bază până îi alegi altceva, iar la închiderea aplicației revine la ea. Dacă procesorul ajunge la 92 °C, ventilatoarele
+controlate merg la viteză maximă. Dacă aplicația se oprește neașteptat, un al doilea proces le pune la viteză maximă până la
+repornirea calculatorului. Nu folosi în același timp alt program care reglează ventilatoarele. Merge numai pe plăcile de bază
+recunoscute de LibreHardwareMonitor, iar ventilatoarele plăcilor video rămân la driverul lor.
 
 **Linux.** Dezarhivează și pornește `monitor-pc`, sau rulează o dată `./instaleaza.sh` ca să apară în meniul de aplicații.
 Nu cere drepturi de administrator. Ventilatoarele plăcii de bază apar doar dacă sistemul are încărcat driverul lor
@@ -55,6 +62,8 @@ sh windows/publish.sh "$PWD/out"   # Windows
 sh windows/installer/build.sh ...   # instalatorul pentru Windows; cere NSIS, vezi începutul fișierului
 sh desktop/publish.sh "$PWD/out"   # Linux și macOS; cere și rcodesign și zip
 ```
+
+Regulile pentru ventilatoare se verifică cu `dotnet run --project tests`.
 
 Codul din `shared` este comun. `windows` folosește WPF, iar `desktop` folosește Avalonia.
 
